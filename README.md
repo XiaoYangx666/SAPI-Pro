@@ -103,11 +103,11 @@
 > | 用法 | 产物大小 |
 > |---|---|
 > | 只引 `sapi-pro/DataBase` | ~9 KB |
-> | 只引 DDUI（`sapi-pro/Form`） | ~41 KB |
-> | DDUI + `initForm` | ~45 KB |
-> | 传统表单 + `initForm` | ~29 KB |
+> | 只引 DDUI（`sapi-pro/Form`） | ~42 KB |
+> | DDUI + `initForm` | ~46 KB |
+> | 传统表单 + `initForm` | ~27 KB |
 > | 只引 `sapi-pro/Translate` | ~10 KB |
-> | `initSAPIPro` 全量 | ~101 KB（stable ~80 KB） |
+> | `initSAPIPro` 全量 | ~99 KB（stable ~78 KB） |
 
 ---
 

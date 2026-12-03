@@ -103,11 +103,11 @@ To create a new script behavior pack based on SAPI-Pro, use the sapi-pro templat
 > | Usage | Bundle size |
 > |---|---|
 > | `sapi-pro/DataBase` only | ~9 KB |
-> | DDUI only (`sapi-pro/Form`) | ~41 KB |
-> | DDUI + `initForm` | ~45 KB |
-> | common forms + `initForm` | ~29 KB |
+> | DDUI only (`sapi-pro/Form`) | ~42 KB |
+> | DDUI + `initForm` | ~46 KB |
+> | common forms + `initForm` | ~27 KB |
 > | `sapi-pro/Translate` only | ~10 KB |
-> | full `initSAPIPro` | ~101 KB (stable ~80 KB) |
+> | full `initSAPIPro` | ~99 KB (stable ~78 KB) |
 
 ---
 

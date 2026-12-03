@@ -1,11 +1,11 @@
 import { Player, system } from "@minecraft/server";
-import { CustomForm, FormRejectError, uiManager } from "@minecraft/server-ui";
+import { FormRejectError, uiManager } from "@minecraft/server-ui";
 import { intervalBus } from "../Event";
 import { LibLogger } from "../utils/logger";
 import { SAPIProForm, SAPIProFormContext } from "./form";
 import { contextArgs, formDataType, FormLike, openFormData } from "./interface";
 import { formStackManager } from "./stackManager";
-import { DDUI_SETTLE_TICKS, activeDDUISession, closeDDUIPage, disposeDDUISession, disposeOfflineDDUISessions, showDDUIContext } from "./ddui/page";
+import { findFormAdapter, getAdapterSettleTicks, getFormAdapters } from "./formAdapter";
 
 interface SAPIProFormBatchRegister {
     [key: string]: FormLike<any>;
@@ -57,7 +57,7 @@ export class FormManagerClass {
         this.minBound = true;
         intervalBus.subscribemin(() => {
             formStackManager.clearOff();
-            disposeOfflineDDUISessions();
+            for (const adapter of getFormAdapters()) adapter.cleanupOffline();
         });
     }
 
@@ -131,7 +131,7 @@ export class FormManagerClass {
         const form = context?._form;
         if (!stack || !context || !form) return;
         if (!player.isValid) {
-            disposeDDUISession(context);
+            this.disposeFormExtras(context);
             formStackManager.resetStack(player);
             return;
         }
@@ -142,18 +142,14 @@ export class FormManagerClass {
 
         context._willBuild = true;
 
-        // DDUI 页面：用 Promise 回调完成构建/显示/释放。
+        // 非传统表单（如 DDUI）：交给注册的适配器，自己处理异步生命周期。
         // 不走下面的 async/await 链——`await show()` 期间帧会一直持有
         // context / form / builtForm，反复开关时表现为每次约 1KB 的残留。
-        if (form._ddui === true) {
-            showDDUIContext(
-                player,
-                context as SAPIProFormContext<CustomForm, contextArgs>,
-                isCurrent,
-                () => {
-                    if (isCurrent()) this._handleShow(context);
-                }
-            );
+        const adapter = findFormAdapter(form);
+        if (adapter) {
+            adapter.show(player, context, isCurrent, () => {
+                if (isCurrent()) this._handleShow(context);
+            });
             return;
         }
 
@@ -177,20 +173,20 @@ export class FormManagerClass {
             builtForm = await form.builder(player, context.args, context);
         } catch (e) {
             LibLogger.error("构建表单失败", e);
-            disposeDDUISession(context);
+            this.disposeFormExtras(context);
             if (formStackManager.getTop(player) === context) stack.pop();
             return;
         }
 
         if (!isCurrent()) {
             // 展示前栈已被新的导航替换：释放刚构建的页面资源，绝不显示旧页面
-            disposeDDUISession(context);
+            this.disposeFormExtras(context);
             return;
         }
 
         // 构建过程中页面主动关闭/重定向：不再显示这个表单
         if (!context._willBuild) {
-            disposeDDUISession(context);
+            this.disposeFormExtras(context);
             if (isCurrent()) this._handleShow(context);
             return;
         }
@@ -201,7 +197,7 @@ export class FormManagerClass {
             response = await (builtForm as unknown as { show(player: Player): Promise<unknown> }).show(player);
         } catch (e) {
             if (!isBenignShowError(e)) LibLogger.error("展示表单异常", e);
-            disposeDDUISession(context);
+            this.disposeFormExtras(context);
             if (isCurrent()) this._handleShow(context);
             return;
         } finally {
@@ -210,7 +206,7 @@ export class FormManagerClass {
         }
 
         if (!isCurrent()) {
-            disposeDDUISession(context);
+            this.disposeFormExtras(context);
             return;
         }
 
@@ -273,7 +269,7 @@ export class FormManagerClass {
         const closed = this.closeCurrent(player);
         const stack = formStackManager.resetStack(player);
         stack.push(args ?? {}, form as any);
-        this._showDelay(player, closed ? Math.max(delay, DDUI_SETTLE_TICKS) : delay);
+        this._showDelay(player, closed ? Math.max(delay, getAdapterSettleTicks()) : delay);
     }
 
     /**
@@ -281,7 +277,7 @@ export class FormManagerClass {
      * 运行时的对象销毁、玩家退出等场景直接调用即可。
      */
     close(player: Player) {
-        closeDDUIPage(player);
+        for (const adapter of getFormAdapters()) adapter.close(player);
         formStackManager.resetStack(player);
         this.showingLegacy.delete(player.id);
         closeAllForms(player);
@@ -289,15 +285,25 @@ export class FormManagerClass {
 
     /** 该玩家当前是否有表单在显示（不区分 DDUI / 传统表单） */
     isShowing(player: Player) {
-        return this.showingLegacy.has(player.id) || activeDDUISession(player) !== undefined;
+        return (
+            this.showingLegacy.has(player.id) ||
+            getFormAdapters().some((adapter) => adapter.isActive(player))
+        );
     }
 
     /** 关闭仍在前台的表单，返回是否真的关了东西 */
     private closeCurrent(player: Player) {
-        if (closeDDUIPage(player)) return true;
+        for (const adapter of getFormAdapters()) {
+            if (adapter.close(player)) return true;
+        }
         if (!this.showingLegacy.delete(player.id)) return false;
         closeAllForms(player);
         return true;
+    }
+
+    /** 释放上下文上挂载的适配器资源（DDUI 会话等） */
+    private disposeFormExtras(context: SAPIProFormContext<formDataType, any>) {
+        for (const adapter of getFormAdapters()) adapter.disposeContext(context);
     }
 
     /**打开指定名字的表单，需要先注册

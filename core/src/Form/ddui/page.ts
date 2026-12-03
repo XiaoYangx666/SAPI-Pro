@@ -7,6 +7,7 @@ import { DDUIContext } from "./context";
 import { WriteGuard } from "./observable";
 import { DDScope, safeInvoke } from "./scope";
 import { formStackManager } from "../stackManager";
+import { registerFormAdapter, type FormAdapter } from "../formAdapter";
 
 /** 关闭旧表单到显示新表单之间等待的游戏刻（0 = 下一 tick 立即显示） */
 export const DDUI_SETTLE_TICKS = 0;
@@ -193,6 +194,7 @@ export function dduiPage<TArgs extends contextArgs = contextArgs>(
     title: DDTitle<TArgs>,
     build: DDUIBuild<TArgs>
 ): DDUIPage<TArgs> {
+    registerFormAdapter(dduiFormAdapter);
     const page: DDUIPage<TArgs> = {
         _ddui: true,
         title,
@@ -265,6 +267,39 @@ export function disposeOfflineDDUISessions() {
         session.dispose();
     }
 }
+
+/**
+ * DDUI 的表单运行时适配器。
+ *
+ * 只有真正创建过 DDUI 页面（`DDUI.page`）才注册，传统表单的产物不会因此
+ * 把 DDUI 模块带进来。
+ */
+const dduiFormAdapter: FormAdapter = {
+    settleTicks: DDUI_SETTLE_TICKS,
+    owns(form) {
+        return (form as { _ddui?: boolean })._ddui === true;
+    },
+    show(player, context, isCurrent, after) {
+        showDDUIContext(
+            player,
+            context as SAPIProFormContext<CustomForm, contextArgs>,
+            isCurrent,
+            after
+        );
+    },
+    isActive(player) {
+        return activeByPlayer.has(player.id);
+    },
+    close(player) {
+        return closeDDUIPage(player);
+    },
+    cleanupOffline() {
+        disposeOfflineDDUISessions();
+    },
+    disposeContext(context) {
+        disposeDDUISession(context);
+    },
+};
 
 /**
  * 诊断：当前仍未释放的 DDUI 会话数。
