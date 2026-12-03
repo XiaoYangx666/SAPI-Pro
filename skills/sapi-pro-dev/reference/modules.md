@@ -17,6 +17,21 @@ const packInfo: PackInfo = {
 initSAPIPro(packInfo);
 ```
 
+`initSAPIPro` 是显式开关，做全量初始化（命令+多包+跨包表单）。
+
+只想要表单、且要让打包真正裁掉命令系统时，用 Form 子路径的 `initForm`：
+
+```ts
+import { initForm } from "sapi-pro/Form";
+initForm(packInfo);
+```
+
+不调用 init 时库只提供类/工具，不会注册原生命令、不订阅聊天、不参与多包通信。
+只用到单个模块时可走子路径：`sapi-pro/DataBase`、`sapi-pro/Form`、`sapi-pro/Event`、`sapi-pro/Translate`、`sapi-pro/Command`。
+
+`Translate` 只含 i18n 核心（不依赖表单/命令）；语言设置表单与 `.lang` 命令在 `sapi-pro/Translate/UI`。
+`sapi-pro/Form` 单独引入不依赖翻译引擎；未加载 Translate 时 LangText 退化为 zh_CN。
+
 # 模块介绍
 
 ## 注意

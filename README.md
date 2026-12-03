@@ -74,9 +74,40 @@
         nameSpace: "sapipro", //命名空间
         description: "行为包描述", //包描述
     };
-    // 初始化库
+    // 初始化库（命令系统、多包通信、跨包表单）
     initSAPIPro(packInfo);
     ```
+
+> **按需初始化**
+>
+> `initSAPIPro` 是显式开关。不调用它时，库只提供类与工具函数：不会注册原生命令、不订阅聊天/scriptEvent、不参与多包选举，也不写通信计分板。
+>
+> 只想要表单（不需要命令/多包通信）时，用 `sapi-pro/Form` 的 `initForm`。它是独立的静态入口，打包时会真正裁掉命令系统：
+>
+> ```typescript
+> import { initForm } from "sapi-pro/Form";
+> initForm(packInfo); // 只绑定跨包表单 + worldLoad 延迟绑定
+> ```
+>
+> 只用到某一个模块时，直接走子路径（体积更小、加载更快）：
+>
+> ```typescript
+> import { DPDataBase } from "sapi-pro/DataBase";   // 数据存储
+> import { ButtonForm } from "sapi-pro/Form";       // 表单
+> import { translator } from "sapi-pro/Translate";  // 翻译
+> import { intervalBus } from "sapi-pro/Event";
+> ```
+>
+> 实测（0.4.5，BEPack 打包，beta）：
+>
+> | 用法 | 产物大小 |
+> |---|---|
+> | 只引 `sapi-pro/DataBase` | ~9 KB |
+> | 只引 DDUI（`sapi-pro/Form`） | ~41 KB |
+> | DDUI + `initForm` | ~45 KB |
+> | 传统表单 + `initForm` | ~29 KB |
+> | 只引 `sapi-pro/Translate` | ~10 KB |
+> | `initSAPIPro` 全量 | ~101 KB（stable ~80 KB） |
 
 ---
 
@@ -223,6 +254,8 @@ world.sendMessage(info.author);
 
 当多个包使用 SAPI-Pro 时，会选举一个主行为包，命令注册由主行为包管理，而命令执行仍由各行为包自己处理，避免冲突。
 
+多包通信由 `initSAPIPro(..., { command: true })` 启用（默认开启）；纯单包可以关掉，避免无意义的选举与通信数据。
+
 表单系统支持使用`formManager.openExternal`打开由其它行为包注册的表单。
 
 可以使用 scoreboard 存储在多包中便捷的共享数据。
@@ -248,6 +281,20 @@ export const LangUI = defineLangTree({
 const t = translator.createFor(player);
 const form = new ModalFormData().title(t("设置", LangUI.title));
 ```
+
+翻译核心不依赖表单与命令系统，只想要 i18n 时可以走子路径：
+
+```ts
+import { defineLangTree, translator } from "sapi-pro/Translate";
+```
+
+自带的语言设置表单与 `.lang` 命令是可选适配层，单独放在 `sapi-pro/Translate/UI`（根入口仍照常导出 `LangSettingForm` / `langCmd`）：
+
+```ts
+import { LangSettingForm, langCmd } from "sapi-pro/Translate/UI";
+```
+
+表单系统也不依赖翻译引擎：`sapi-pro/Form` 可以单独引入，里面的 `LangText` 在未加载翻译模块时会退化取 `zh_CN`（或第一个可用语言）。只有同时引入 `sapi-pro/Translate`（或根入口）才会按玩家语言翻译。
 
 ---
 

@@ -74,9 +74,40 @@ To create a new script behavior pack based on SAPI-Pro, use the sapi-pro templat
         nameSpace: "sapipro", // namespace
         description: "Behavior pack description", // pack description
     };
-    // Initialize the library
+    // Initialize the library (commands, cross-pack communication and external forms)
     initSAPIPro(packInfo);
     ```
+
+> **Opt-in initialization**
+>
+> `initSAPIPro` is an explicit switch. Without it, the library only exports classes and utilities: it registers no native commands, subscribes to no chat/scriptEvent, takes no part in host election and writes no communication data.
+>
+> If you only need forms, use `initForm` from `sapi-pro/Form`. It is a separate static entry, so the command system is actually tree-shaken away:
+>
+> ```typescript
+> import { initForm } from "sapi-pro/Form";
+> initForm(packInfo); // cross-pack form bridge + deferred worldLoad binding only
+> ```
+>
+> To use a single module, import its subpath directly:
+>
+> ```typescript
+> import { DPDataBase } from "sapi-pro/DataBase";   // storage
+> import { ButtonForm } from "sapi-pro/Form";       // forms
+> import { translator } from "sapi-pro/Translate";  // i18n
+> import { intervalBus } from "sapi-pro/Event";
+> ```
+>
+> Measured with BEPack (0.4.5, beta channel):
+>
+> | Usage | Bundle size |
+> |---|---|
+> | `sapi-pro/DataBase` only | ~9 KB |
+> | DDUI only (`sapi-pro/Form`) | ~41 KB |
+> | DDUI + `initForm` | ~45 KB |
+> | common forms + `initForm` | ~29 KB |
+> | `sapi-pro/Translate` only | ~10 KB |
+> | full `initSAPIPro` | ~101 KB (stable ~80 KB) |
 
 ---
 
@@ -248,6 +279,20 @@ export const LangUI = defineLangTree({
 const t = translator.createFor(player);
 const form = new ModalFormData().title(t("设置", LangUI.title));
 ```
+
+The translation core does not depend on the form or command systems:
+
+```ts
+import { defineLangTree, translator } from "sapi-pro/Translate";
+```
+
+The built-in language settings form and `.lang` command are optional adapters at `sapi-pro/Translate/UI` (the root entry still exports `LangSettingForm` / `langCmd`):
+
+```ts
+import { LangSettingForm, langCmd } from "sapi-pro/Translate/UI";
+```
+
+The form system does not depend on the translation engine either: `sapi-pro/Form` can be imported on its own. Without the translation module, `LangText` falls back to `zh_CN` (or the first available language); importing `sapi-pro/Translate` (or the root entry) enables per-player translation.
 
 ---
 
