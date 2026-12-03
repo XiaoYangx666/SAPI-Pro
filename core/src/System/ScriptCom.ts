@@ -1,9 +1,9 @@
 import { system } from "@minecraft/server";
 import { pcommand } from "../Command/main";
+import { regClientCommand, regToHost } from "../Command/multiPack";
 import { LibConfig, PackInfo } from "../Config";
 import { exchangedb } from "../DataBase/instances";
 import { LibErrorMes, LibMessage } from "../func";
-import { regSysInfo } from "./sysinfo";
 
 export async function initCom() {
     const uuid = LibConfig.packInfo.uuid;
@@ -45,21 +45,19 @@ export async function initCom() {
         LibMessage(`${pack.greeting}`);
     }
 
-    //不是beta版不参与选举
-    if (!LibConfig.isBeta) {
-        return;
-    }
-    //选举主机
+    // 多包选举与命令同步仅 beta 渠道存在。
+    // 用编译期 __BETA__ 而不是运行时 isBeta，stable 构建才能把这段（以及只在这里用到的
+    // Command/multiPack → exchangedb）整体死代码消除。
+    if (!__BETA__) return;
     await system.waitTicks(5);
     await electHost();
     if (!LibConfig.isHost) {
         //非主机向主机注册命令
-        pcommand.regToHost();
+        regToHost(pcommand.commands);
     } else {
         await system.waitTicks(5);
-        //主机接受命令注册并注册信息命令
-        pcommand.regClientCommand();
-        regSysInfo();
+        //主机接受其他包的模拟命令注册
+        regClientCommand(pcommand.commands);
     }
 }
 

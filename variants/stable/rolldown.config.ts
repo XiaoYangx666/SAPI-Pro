@@ -59,6 +59,11 @@ export default defineConfig({
             { test: /Command[\/\\]parser[\/\\]parser\.ts$/, sideEffects: false },
             { test: /Command[\/\\]parser[\/\\]func\.ts$/, sideEffects: false },
             { test: /Command[\/\\]help\.ts$/, sideEffects: false },
+            { test: /Command[\/\\]multiPack\.ts$/, sideEffects: false },
+            // 多包选举/命令同步只在 beta 的模拟聊天命令下存在。stable 的
+            // `if (__BETA__) initCom()` 被死代码消除后，ScriptCom 及其依赖的
+            // exchangedb / multiPack 都没有副作用，可以整体丢掉。
+            { test: /System[\/\\]ScriptCom\.ts$/, sideEffects: false },
         ],
     },
     plugins: [
@@ -77,6 +82,8 @@ export default defineConfig({
                 `!${CORE_REL}/Command/parser/parser.ts`,
                 `!${CORE_REL}/Command/parser/func.ts`,
                 `!${CORE_REL}/Command/help.ts`,
+                `!${CORE_REL}/Command/multiPack.ts`,
+                `!${CORE_REL}/System/ScriptCom.ts`,
             ],
         }),
     ],

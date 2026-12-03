@@ -217,12 +217,11 @@ export const translator = new TranslationManager();
 /**
  * 把 translator 接入 Form 等模块的文本解析。
  *
- * 保留在模块加载时自动执行（直接使用 `sapi-pro/Translate` 的用法不需要额外调用）；
- * `initSAPIPro` 也会显式调用一次，确保全量初始化即使不引用 `translator` 也不会
- * 因 `sideEffects: false` 被 tree-shaking 裁掉接线。
+ * 刻意不做模块加载时自动接线：`translator` 属于可选模块，只有显式调用本函数
+ * （或使用 `sapi-pro/Translate` 的入口）时才让 Form 的 LangText 走玩家语言。
+ * 不调用时 Form 使用 `textResolver` 的降级实现（zh_CN / 第一个可用语言），
+ * 这样只引 Form / Command 的包不会因为根入口 re-export 而被动带入翻译与计分板。
  */
 export function installLangTextResolver() {
     setLangTextResolver((player, input, params) => translator.createUniversal(player)(input, params));
 }
-
-installLangTextResolver();

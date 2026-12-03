@@ -74,13 +74,13 @@ To create a new script behavior pack based on SAPI-Pro, use the sapi-pro templat
         nameSpace: "sapipro", // namespace
         description: "Behavior pack description", // pack description
     };
-    // Initialize the library (commands, cross-pack communication and external forms)
+    // Initialize the library (commands and external forms)
     initSAPIPro(packInfo);
     ```
 
 > **Opt-in initialization**
 >
-> `initSAPIPro` is an explicit switch. Without it, the library only exports classes and utilities: it registers no native commands, subscribes to no chat/scriptEvent, takes no part in host election and writes no communication data.
+> `initSAPIPro` is an explicit switch. Without it, the library only exports classes and utilities: it registers no native commands and subscribes to no chat/scriptEvent.
 >
 > If you only need forms, use `initForm` from `sapi-pro/Form`. It is a separate static entry, so the command system is actually tree-shaken away:
 >
@@ -252,11 +252,12 @@ world.sendMessage(info.author);
 
 ### Multi-pack Communication
 
-When multiple packs use SAPI-Pro, one will be elected as the main behavior pack. Command registration is managed by the main pack, but command execution is still handled by each individual pack, avoiding conflicts.
+Host election exists only for **beta-channel simulated chat commands**. Chat input is global, so multiple packs listening to `.command` would execute it multiple times; beta elects one host pack to receive simulated commands and the other packs sync their commands to it.
 
-The form system supports using `formManager.openExternal` to open forms registered by other behavior packs.
-
-Scoreboard storage can be used to conveniently share data across multiple packs.
+- **The stable channel has no simulated commands**, so it takes no part in election and does not pull in `exchangedb` / `ScriptCom`.
+- Native commands do not need election: each pack registers its own `namespace:command`.
+- Cross-pack forms via `formManager.openExternal` use `scriptEvent` and work on both channels regardless of election.
+- `exchangedb` is still exported as a public ScoreBoardJSONDataBase instance, but the library only uses it internally for beta command sync.
 
 ---
 
@@ -294,7 +295,14 @@ import { LangSettingForm, langCmd } from "sapi-pro/Translate/UI";
 
 > **Migration note (0.4.5)**: `sapi-pro/Translate` now exports the i18n core only. If you imported `LangSettingForm` / `langCmd` from that subpath, switch to `sapi-pro/Translate/UI` or the root entry; root imports keep working.
 
-The form system does not depend on the translation engine either: `sapi-pro/Form` can be imported on its own. Without the translation module, `LangText` falls back to `zh_CN` (or the first available language). Call `initSAPIPro()`, or explicitly import and use `translator` from `sapi-pro/Translate`, to enable per-player translation.
+The form system does not depend on the translation engine either: `sapi-pro/Form` can be imported on its own. Without the translation module, `LangText` falls back to `zh_CN` (or the first available language). To enable per-player translation, explicitly install the resolver once:
+
+```ts
+import { installLangTextResolver } from "sapi-pro/Translate";
+installLangTextResolver();
+```
+
+`initSAPIPro()` no longer wires translation implicitly, so packages that do not use i18n do not pull in the translator or its scoreboard storage.
 
 ---
 

@@ -74,15 +74,15 @@
         nameSpace: "sapipro", //命名空间
         description: "行为包描述", //包描述
     };
-    // 初始化库（命令系统、多包通信、跨包表单）
+    // 初始化库（命令系统、跨包表单）
     initSAPIPro(packInfo);
     ```
 
 > **按需初始化**
 >
-> `initSAPIPro` 是显式开关。不调用它时，库只提供类与工具函数：不会注册原生命令、不订阅聊天/scriptEvent、不参与多包选举，也不写通信计分板。
+> `initSAPIPro` 是显式开关。不调用它时，库只提供类与工具函数：不会注册原生命令、不订阅聊天/scriptEvent。
 >
-> 只想要表单（不需要命令/多包通信）时，用 `sapi-pro/Form` 的 `initForm`。它是独立的静态入口，打包时会真正裁掉命令系统：
+> 只想要表单（不需要命令）时，用 `sapi-pro/Form` 的 `initForm`。它是独立的静态入口，打包时会真正裁掉命令系统：
 >
 > ```typescript
 > import { initForm } from "sapi-pro/Form";
@@ -252,13 +252,12 @@ world.sendMessage(info.author);
 
 ### 多包通信
 
-当多个包使用 SAPI-Pro 时，会选举一个主行为包，命令注册由主行为包管理，而命令执行仍由各行为包自己处理，避免冲突。
+多包选举只用于 **beta 渠道的模拟聊天命令**：聊天输入是全局的，多个包同时监听 `.命令` 会重复执行，因此 beta 会选出一个主行为包统一接收模拟命令，其他包把自己的命令同步过去。
 
-多包通信由 `initSAPIPro(..., { command: true })` 启用（默认开启）；纯单包可以关掉，避免无意义的选举与通信数据。
-
-表单系统支持使用`formManager.openExternal`打开由其它行为包注册的表单。
-
-可以使用 scoreboard 存储在多包中便捷的共享数据。
+- **stable 渠道没有模拟命令**，因此不参与选举，也不会带入 `exchangedb` / `ScriptCom`。
+- 原生命令不需要选举：每个包注册自己的 `namespace:command`，天然隔离。
+- 跨包表单 `formManager.openExternal` 走 `scriptEvent`，与选举无关，两个渠道都可用。
+- `exchangedb` 仍作为公开的 ScoreBoardJSONDataBase 实例导出，但库内部只在 beta 的命令同步里使用。
 
 ---
 
@@ -296,7 +295,14 @@ import { LangSettingForm, langCmd } from "sapi-pro/Translate/UI";
 
 > **0.4.5 迁移提示**：`sapi-pro/Translate` 现在只导出核心 i18n。以前从该子路径导入 `LangSettingForm` / `langCmd` 的代码，请改从 `sapi-pro/Translate/UI` 或根入口 `sapi-pro` 导入；根入口的旧用法不受影响。
 
-表单系统也不依赖翻译引擎：`sapi-pro/Form` 可以单独引入，里面的 `LangText` 在未接入翻译模块时会退化取 `zh_CN`（或第一个可用语言）。调用 `initSAPIPro()`，或显式导入并使用 `sapi-pro/Translate` 的 `translator`，才会按玩家语言翻译。
+表单系统也不依赖翻译引擎：`sapi-pro/Form` 可以单独引入，里面的 `LangText` 在未接入翻译模块时会退化取 `zh_CN`（或第一个可用语言）。需要按玩家语言翻译时，显式导入 `installLangTextResolver` 并调用一次：
+
+```ts
+import { installLangTextResolver } from "sapi-pro/Translate";
+installLangTextResolver();
+```
+
+`initSAPIPro()` 不再隐式接入翻译，避免不用翻译的包被带入计分板与翻译模块。
 
 ---
 

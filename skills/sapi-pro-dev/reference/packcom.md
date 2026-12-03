@@ -1,24 +1,26 @@
 ## 多包通信
 
-多包通信基于统一的数据与事件机制实现，用于在不同模块（包）之间进行信息共享与功能调用。
+多包通信现在只保留两块：**beta 的模拟命令选举**，以及**两个渠道都可用的跨包表单**。
 
-### 数据通信
+### 模拟命令选举（仅 beta）
 
-使用以下数据库实现跨包数据共享：
+聊天输入是全局的，多个包同时监听 `.命令` 会重复执行，所以 beta 会：
 
-- ScoreboardDataBase
-- ScoreboardJSONDataBase
+1. 各包在 worldLoad 后把信息写入 `exchangedb.packs`；
+2. 按 `version` 选出主行为包（Host）；
+3. 非主机把模拟命令写入 `exchangedb.cmd`；
+4. 主机合并命令，统一接收聊天命令，保证 `.help` 只输出一份。
 
-共享数据结构统一存储于 `exchangedb` 中，用于：
+stable 渠道没有模拟命令，`initSAPIPro` 不做选举，产物里也不包含 `ScriptCom` / `exchangedb` / `Command/multiPack`。
 
-- 包信息注册（`packs`）
-- 命令注册（`cmd`）
-- 主模块标识（`Host`）
+包列表相关的 `.sysinfo` / `.syspacks` 已移除。
 
 ### 表单通信
 
-使用以下方法实现跨包 UI 调用：
+使用 `formManager.openExternal` 跨包打开表单，底层是 `scriptEvent`，与选举无关：
 
-- formManager.openExternal
+```ts
+system.sendScriptEvent("form:open", data);
+```
 
-底层通过 `scriptEvent` 进行事件分发，实现模块间解耦调用。
+目标包在 `initForm` / `initSAPIPro` 时绑定 `form:open` 监听，校验 `nameSpace` 后打开表单。

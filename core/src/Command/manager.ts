@@ -9,8 +9,8 @@ import {
     system,
 } from "@minecraft/server";
 import { LibConfig } from "../Config";
-import { exchangedb } from "../DataBase/instances";
-import { chatOpe, ChatSendBeforeEventLike } from "../Event";
+// 仅类型：命令子系统不在运行时依赖 Event（intervalBus/chatBus）与多包通信。
+import type { chatOpe, ChatSendBeforeEventLike } from "../Event";
 import { LibErrorMes, LibMessage } from "../func";
 import { Command } from "./commandClass";
 import { applyEnumRenames, planEnumRegistrations } from "./enumRegistry";
@@ -122,34 +122,6 @@ export class CommandManager {
     /**注册原生指令 */
     registerNative(command: Command) {
         this.nativeCommands.push(command);
-    }
-
-    /**客户端注册指令，系统调用，不管 */
-    regToHost() {
-        if (LibConfig.packInfo.uuid == undefined) return;
-        const obj = [...this.commands.entries()].reduce(
-            (obj: any, [key, value]) => ((obj[key] = value), obj),
-            {}
-        );
-        return exchangedb.edit((data) => {
-            data["cmd"][LibConfig.packInfo.uuid!] = obj;
-        });
-    }
-    /**注册客户端命令(系统调用，不用管) */
-    regClientCommand() {
-        try {
-            const commandObj = exchangedb.get("cmd") as Record<string, Record<string, Command>>;
-            for (let commands of Object.values(commandObj)) {
-                for (let [name, command] of Object.entries(commands)) {
-                    if (!this.commands.has(name)) {
-                        command.isClientCommand = true;
-                        this.commands.set(name, command);
-                    }
-                }
-            }
-        } catch (err) {
-            console.warn("命令注册失败");
-        }
     }
 
     /** 运行命令注册回调（仅 beta 渠道被 chatBus 订阅） */

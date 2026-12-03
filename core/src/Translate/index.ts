@@ -2,4 +2,4 @@
 // 语言设置表单与 `.lang` 命令是可选适配层，见 ./uiEntry。
 export * from "./interface";
 export { languageNames } from "./languages";
-export { defineLangTree, translator } from "./translator";
+export { defineLangTree, installLangTextResolver, translator } from "./translator";

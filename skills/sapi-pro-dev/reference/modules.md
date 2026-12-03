@@ -17,7 +17,7 @@ const packInfo: PackInfo = {
 initSAPIPro(packInfo);
 ```
 
-`initSAPIPro` 是显式开关，做全量初始化（命令+多包+跨包表单）。
+`initSAPIPro` 是显式开关，做全量初始化（命令 + 跨包表单；beta 下额外初始化模拟命令的多包选举，stable 会裁掉）。
 
 只想要表单、且要让打包真正裁掉命令系统时，用 Form 子路径的 `initForm`：
 
@@ -29,8 +29,10 @@ initForm(packInfo);
 不调用 init 时库只提供类/工具，不会注册原生命令、不订阅聊天、不参与多包通信。
 只用到单个模块时可走子路径：`sapi-pro/DataBase`、`sapi-pro/Form`、`sapi-pro/Event`、`sapi-pro/Translate`、`sapi-pro/Command`。
 
+需要原生命令、但不需要多包通信与翻译时，用 `initForm(packInfo)` 设置包信息，再从 `sapi-pro/Command` 引入 `pcommand` 注册命令即可（stable 下不会带入 `exchangedb`、`ScriptCom`、`sysinfo`、`translator`）。
+
 `Translate` 只含 i18n 核心（不依赖表单/命令）；语言设置表单与 `.lang` 命令在 `sapi-pro/Translate/UI`（0.4.5 起，旧的 `sapi-pro/Translate` 子路径不再导出这两个）。
-`sapi-pro/Form` 单独引入不依赖翻译引擎；未接入翻译时 LangText 退化为 zh_CN。调用 `initSAPIPro()` 或显式使用 `sapi-pro/Translate` 的 `translator` 才按玩家语言翻译。
+`sapi-pro/Form` 单独引入不依赖翻译引擎；未接入翻译时 LangText 退化为 zh_CN。需要按玩家语言翻译时显式调用一次 `installLangTextResolver()`（从 `sapi-pro/Translate` 导出）；`initSAPIPro()` 不再隐式接入翻译。
 
 # 模块介绍
 
