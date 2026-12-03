@@ -1,6 +1,6 @@
 import { Player } from "@minecraft/server";
 import { ActionFormData, ActionFormResponse } from "@minecraft/server-ui";
-import { translator } from "../../Translate";
+import { createTextResolver } from "../../textResolver";
 import { SAPIProForm, SAPIProFormContext } from "../form";
 import { contextArgs } from "../interface";
 import { formGenerator, TextType } from "./commonFormInterface";
@@ -21,7 +21,7 @@ export class BodyInfoForm<U extends contextArgs> implements SAPIProForm<ActionFo
     }
 
     async builder(player: Player, args: U): Promise<ActionFormData> {
-        const t = translator.createUniversal(player);
+        const t = createTextResolver(player);
         const form = new ActionFormData().title(t(this.title)).button({ translate: "gui.confirm" });
         if (typeof this.body == "function") {
             await this.body(form, player, args, t);

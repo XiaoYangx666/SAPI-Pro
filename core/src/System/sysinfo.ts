@@ -1,6 +1,6 @@
 import { Command, pcommand } from "../Command/main";
 import { LibConfig } from "../Config";
-import { exchangedb } from "../DataBase/DataBase";
+import { exchangedb } from "../DataBase/instances";
 import { formManager } from "../Form/formManager";
 import { BodyInfoForm, ButtonForm } from "../Form/main";
 import { translator } from "../Translate";

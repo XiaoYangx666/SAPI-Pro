@@ -1,6 +1,7 @@
 import { Player } from "@minecraft/server";
 import { ActionFormData, ActionFormResponse } from "@minecraft/server-ui";
-import { translator, UniversalTranslator } from "../../Translate";
+import { createTextResolver } from "../../textResolver";
+import type { UniversalTranslator } from "../../Translate/interface";
 import { SAPIProForm, SAPIProFormContext } from "../form";
 import { ButtonFormArgs, ButtonFormData, FuncButton } from "./commonFormInterface";
 import { isAdmin } from "../../func";
@@ -23,7 +24,7 @@ export class ButtonForm<U extends ButtonFormArgs, TData = void> implements SAPIP
 
     async builder(player: Player, args: U): Promise<ActionFormData> {
         const form = new ActionFormData();
-        const t = translator.createUniversal(player);
+        const t = createTextResolver(player);
 
         this.buildHeader(form, t);
         await this.runCustomGenerator(form, player, args, t);

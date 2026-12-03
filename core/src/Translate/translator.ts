@@ -1,7 +1,9 @@
 import { Player, RawMessage } from "@minecraft/server";
-import { ScoreBoardDataBase } from "../DataBase";
+import { ScoreBoardDataBase } from "../DataBase/DataBase";
+import { setLangTextResolver } from "../textResolver";
 import { Logger } from "../utils/logger";
 import {
+    isRawMessage,
     LangText,
     LangTree,
     languages,
@@ -16,21 +18,13 @@ export function defineLangTree<T extends LangTree>(tree: T): T {
     return tree;
 }
 
-export function isRawMessage(obj: any): obj is RawMessage {
-    if (!obj || typeof obj !== "object") return false;
-
-    return (
-        obj.rawtext !== undefined ||
-        obj.score !== undefined ||
-        obj.text !== undefined ||
-        obj.translate !== undefined ||
-        obj.with !== undefined
-    );
-}
-
 /**翻译器，用于翻译 */
 class TranslationManager {
-    private readonly langDB = new ScoreBoardDataBase("langDB");
+    private _langDB?: ScoreBoardDataBase;
+    /**语言数据按需创建：只导入库、不翻译的包不必在加载阶段建计分板对象 */
+    private get langDB(): ScoreBoardDataBase {
+        return (this._langDB ??= new ScoreBoardDataBase("langDB"));
+    }
     private readonly logger = new Logger("SAPI-Pro-" + TranslationManager.name);
     private _fallBackLang: languages = "zh_CN";
     private _enabledLanguages: languages[] = [
@@ -219,3 +213,8 @@ class TranslationManager {
 
 /**翻译器 */
 export const translator = new TranslationManager();
+
+// 把真正的翻译能力接入 Form 等模块；只引入 Form 的包不会加载本模块，会走 textResolver 的降级实现
+setLangTextResolver((player, input, params) =>
+    translator.createUniversal(player)(input, params)
+);

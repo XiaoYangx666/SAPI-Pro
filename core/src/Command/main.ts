@@ -20,7 +20,37 @@ function initCommandSystem() {
     return pcommand;
 }
 
-export const pcommand = initCommandSystem();
+let instance: CommandManager | undefined;
+
+/**
+ * 获取（必要时创建）命令系统。
+ *
+ * 命令系统创建时会订阅 `system.beforeEvents.startup`（原生命令注册必须早执行订阅），
+ * 因此不能在模块导入阶段无条件创建——只用 DataBase / Form 的包不应该背上命令系统。
+ * 首次访问 `pcommand` 或调用 `initSAPIPro(..., { command: true })` 时才创建。
+ * @internal
+ */
+export function ensureCommandSystem(): CommandManager {
+    return (instance ??= initCommandSystem());
+}
+
+/**
+ * 命令管理器。惰性代理：真正被访问时才创建命令系统。
+ * 正常在脚本根上下文注册命令（`pcommand.registerNative(...)`）依旧处于早执行阶段，
+ * 原生命令不会因此错过 startup 事件。
+ */
+export const pcommand: CommandManager = new Proxy({} as CommandManager, {
+    get(_target, prop) {
+        const target = ensureCommandSystem();
+        const value = Reflect.get(target, prop) as unknown;
+        // 方法需要绑定到真实实例，否则 `this` 会指向代理
+        return typeof value === "function" ? value.bind(target) : value;
+    },
+    set(_target, prop, value) {
+        return Reflect.set(ensureCommandSystem(), prop, value);
+    },
+});
+
 export { CommandManager } from "./manager";
 export * from "./commandClass";
 export * from "./interface";

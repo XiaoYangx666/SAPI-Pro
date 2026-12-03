@@ -1,6 +1,4 @@
-import { defineLangTree } from "../Translate";
-
-export const FormText = defineLangTree({
+export const FormText = {
     // 基础校验
     Field_Empty: {
         zh_CN: "该项为必填项，不能为空",
@@ -103,4 +101,4 @@ export const FormText = defineLangTree({
         es_ES: "Ocurrió un error desconocido",
         pt_BR: "Ocorreu um erro desconhecido",
     },
-});
+};

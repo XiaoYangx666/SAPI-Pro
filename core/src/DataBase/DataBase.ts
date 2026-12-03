@@ -8,7 +8,6 @@ import {
     Vector3,
     world,
 } from "@minecraft/server";
-import { cmd } from "../func";
 import { Logger } from "../utils/logger";
 
 export type DPValueTypes = string | number | boolean | Vector3;
@@ -472,7 +471,7 @@ export class ScoreBoardDataBase extends DataBase<number> {
     /**重置所有积分项(调用命令)*/
     resetAll() {
         if (!this.sb) return;
-        cmd(`scoreboard players reset * "${this.sb.id}"`);
+        world.getDimension("minecraft:overworld").runCommand(`scoreboard players reset * "${this.sb.id}"`);
     }
 
     /**判断是否在正在指定Slot显示 */
@@ -534,5 +533,3 @@ function splitString(input: String, sync = false, batchSize = 10) {
     }
 }
 
-export const exchangedb = new ScoreBoardJSONDataBase("exchange_new"); //脚本通信计分板
-export const Configdb = new DPDataBase("Config");

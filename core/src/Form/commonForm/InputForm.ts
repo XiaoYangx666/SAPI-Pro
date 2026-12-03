@@ -1,6 +1,7 @@
 import { Player } from "@minecraft/server";
 import { ModalFormData, ModalFormResponse } from "@minecraft/server-ui";
-import { LangText, translator } from "../../Translate";
+import { createLangTextResolver, createTextResolver } from "../../textResolver";
+import type { LangText } from "../../Translate/interface";
 import { SAPIProForm, SAPIProFormContext } from "../form";
 import { contextArgs, formHandler } from "../interface";
 import { FormText } from "../lang";
@@ -73,7 +74,7 @@ export class InputForm<U extends InputFormArgs, TResult = any> implements SAPIPr
 
     builder(p: Player, args: U) {
         const form = new ModalFormData();
-        const t = translator.createUniversal(p);
+        const t = createTextResolver(p);
         const data = this.data;
 
         if (data.title) form.title(t(data.title));
@@ -100,7 +101,7 @@ export class InputForm<U extends InputFormArgs, TResult = any> implements SAPIPr
 
         const fields = ctx.args.fields as BaseField[];
         const values = res.formValues;
-        const t = translator.createPureFor(ctx.player);
+        const t = createLangTextResolver(ctx.player);
 
         // 基础长度校验
         if (values.length !== fields.length) {

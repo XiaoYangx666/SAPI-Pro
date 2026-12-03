@@ -1,6 +1,6 @@
 import { RawMessage } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import { LangText, UniversalTranslator } from "../../Translate";
+import type { LangText, UniversalTranslator } from "../../Translate/interface";
 import { FormText } from "../lang";
 
 type TextType = RawMessage | string | LangText;

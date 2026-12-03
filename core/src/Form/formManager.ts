@@ -1,8 +1,7 @@
-import { Player, ScriptEventCommandMessageAfterEvent, system } from "@minecraft/server";
+import { Player, system } from "@minecraft/server";
 import { CustomForm, FormRejectError, uiManager } from "@minecraft/server-ui";
-import { LibConfig } from "../Config";
-import { ScriptEventBus, intervalBus } from "../Event";
-import { LibErrorMes, getPlayerById } from "../func";
+import { intervalBus } from "../Event";
+import { LibLogger } from "../utils/logger";
 import { SAPIProForm, SAPIProFormContext } from "./form";
 import { contextArgs, formDataType, FormLike, openFormData } from "./interface";
 import { formStackManager } from "./stackManager";
@@ -60,11 +59,6 @@ export class FormManagerClass {
             formStackManager.clearOff();
             disposeOfflineDDUISessions();
         });
-    }
-
-    /**@internal 不要调用，不要调用，不要调用 */
-    _bind() {
-        ScriptEventBus.bind("form:open", this.listen.bind(this));
     }
 
     /**注册一个具名表单 */
@@ -167,7 +161,7 @@ export class FormManagerClass {
             try {
                 await form.beforeBuild(context);
             } catch (e) {
-                LibErrorMes("表单 beforeBuild 异常", e);
+                LibLogger.error("表单 beforeBuild 异常", e);
             }
         }
         if (!isCurrent()) return;
@@ -182,7 +176,7 @@ export class FormManagerClass {
         try {
             builtForm = await form.builder(player, context.args, context);
         } catch (e) {
-            LibErrorMes("构建表单失败", e);
+            LibLogger.error("构建表单失败", e);
             disposeDDUISession(context);
             if (formStackManager.getTop(player) === context) stack.pop();
             return;
@@ -206,7 +200,7 @@ export class FormManagerClass {
         try {
             response = await (builtForm as unknown as { show(player: Player): Promise<unknown> }).show(player);
         } catch (e) {
-            if (!isBenignShowError(e)) LibErrorMes("展示表单异常", e);
+            if (!isBenignShowError(e)) LibLogger.error("展示表单异常", e);
             disposeDDUISession(context);
             if (isCurrent()) this._handleShow(context);
             return;
@@ -223,7 +217,7 @@ export class FormManagerClass {
         try {
             await form.handler(response as never, context);
         } catch (e) {
-            LibErrorMes("表单处理异常", e);
+            LibLogger.error("表单处理异常", e);
         }
 
         if (!isCurrent()) return;
@@ -258,7 +252,7 @@ export class FormManagerClass {
             context._form = form as any;
             this._showDelay(player, delay);
         } catch (err) {
-            LibErrorMes("展示具名表单错误", err);
+            LibLogger.error("展示具名表单错误", err);
         }
     }
     /**
@@ -317,7 +311,7 @@ export class FormManagerClass {
             const form = this.getForm(name);
             this.open(player, form, args, delay);
         } catch (err) {
-            LibErrorMes("打开指定名字的表单错误", err);
+            LibLogger.error("打开指定名字的表单错误", err);
         }
     }
 
@@ -339,18 +333,6 @@ export class FormManagerClass {
         system.sendScriptEvent("form:open", JSON.stringify(data));
     }
 
-    private listen(t: ScriptEventCommandMessageAfterEvent) {
-        try {
-            const data = JSON.parse(t.message) as openFormData;
-            if (data.nameSpace != LibConfig.packInfo.nameSpace) return;
-            const player = getPlayerById(data.playerid);
-            if (player) {
-                this.openNamed(player, data.name, data.args, data.delay);
-            }
-        } catch (e) {
-            LibErrorMes("外部打开表单失败", e);
-        }
-    }
 }
 
 export const formManager = new FormManagerClass();

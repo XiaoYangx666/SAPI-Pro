@@ -11,13 +11,14 @@ const CORE = path.join(ROOT, "core/src");
 const CORE_REL = path.relative(process.cwd(), CORE);
 const { libVersionString, libVersionNum } = getLibVersion(path.join(VARIANT, "package.json"));
 
-// 与 package.json exports 的 10 个子路径根文件一一对应（显式入口防止 barrel 提升折叠）。
+// 与 package.json exports 的 11 个子路径根文件一一对应（显式入口防止 barrel 提升折叠）。
 // `.` 与 `./Event` 指向本渠道入口（entry.stable.ts / Event.entry.stable.ts），其余指向共享模块
 const entryPoints = [
     "entry.stable.ts",
     "Deferred/index.ts",
     "Form/main.ts",
     "Translate/index.ts",
+    "Translate/uiEntry.ts",
     "Event.entry.stable.ts",
     "func.ts",
     "constants.ts",

@@ -1,4 +1,17 @@
-import { RawMessage } from "@minecraft/server";
+import type { RawMessage } from "@minecraft/server";
+
+/** 判断一个对象是不是 RawMessage（用于避免把文本对象当字符串处理） */
+export function isRawMessage(obj: any): obj is RawMessage {
+    if (!obj || typeof obj !== "object") return false;
+
+    return (
+        obj.rawtext !== undefined ||
+        obj.score !== undefined ||
+        obj.text !== undefined ||
+        obj.translate !== undefined ||
+        obj.with !== undefined
+    );
+}
 
 export type languages =
     | "en_US"

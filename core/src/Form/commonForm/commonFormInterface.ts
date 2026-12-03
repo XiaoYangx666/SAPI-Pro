@@ -1,6 +1,6 @@
 import { Player, PlayerPermissionLevel, RawMessage } from "@minecraft/server";
 import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
-import { LangText, UniversalTranslator } from "../../Translate";
+import type { LangText, UniversalTranslator } from "../../Translate/interface";
 import { SAPIProFormContext } from "../form";
 import { contextArgs, formBeforeBuild, formDataType, formHandler } from "../interface";
 

@@ -72,7 +72,7 @@ vi.mock("@minecraft/server-ui", () => ({
 }));
 
 // ─── Imports (after mocks) ───────────────────────────
-import { intervalBusClass, itemBase } from "../../src/Event";
+import { intervalBusClass, itemBase, ScriptEventBusClass } from "../../src/Event";
 import { formManager } from "../../src/Form/formManager";
 
 // 记录"模块导入阶段"是否建立了监听——这个值必须在任何 mockClear 之前取
@@ -95,12 +95,24 @@ describe("Event 总线惰性订阅", () => {
         // 注意：不清空 worldLoadCallbacks，否则单例登记的回调会丢失、worldLoaded 永远为 false
     });
 
-    it("导入模块时不会建立 runInterval / itemUse / chatSend 监听", () => {
+    it("导入模块时不会建立 runInterval / itemUse / chatSend / scriptEvent 监听", () => {
         expect(callsAtImport.runInterval).toBe(0);
         expect(callsAtImport.itemUse).toBe(0);
         expect(callsAtImport.chatSend).toBe(0);
-        // ScriptEventBus 仍按设计常驻（跨包 form:open 需要被动接收）
-        expect(mocks.scriptEventSubscribe).toHaveBeenCalled();
+        // ScriptEventBus 也改为首个 bind 才订阅（跨包 form:open 在 init 时才 bind）
+        expect(mocks.scriptEventSubscribe).not.toHaveBeenCalled();
+    });
+
+    it("ScriptEventBus 首次 bind 才订阅 scriptEventReceive", () => {
+        mocks.scriptEventSubscribe.mockClear();
+        const bus = new ScriptEventBusClass();
+        expect(mocks.scriptEventSubscribe).not.toHaveBeenCalled();
+
+        bus.bind("test:event", vi.fn());
+        expect(mocks.scriptEventSubscribe).toHaveBeenCalledTimes(1);
+
+        bus.bind("test:event2", vi.fn());
+        expect(mocks.scriptEventSubscribe).toHaveBeenCalledTimes(1);
     });
 
     it("worldLoad 之前订阅只登记，加载完成后才启动定时器", () => {

@@ -1,4 +1,4 @@
-import { CommandObject } from "../Command/main";
+import { CommandObject } from "../Command/interface";
 import { formManager } from "../Form/formManager";
 import { languageNames } from "./languages";
 import { translator } from "./translator";

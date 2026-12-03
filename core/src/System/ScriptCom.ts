@@ -1,7 +1,7 @@
 import { system } from "@minecraft/server";
 import { pcommand } from "../Command/main";
 import { LibConfig, PackInfo } from "../Config";
-import { exchangedb } from "../DataBase/DataBase";
+import { exchangedb } from "../DataBase/instances";
 import { LibErrorMes, LibMessage } from "../func";
 import { regSysInfo } from "./sysinfo";
 

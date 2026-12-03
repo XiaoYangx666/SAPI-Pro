@@ -1,6 +1,7 @@
 import { Player } from "@minecraft/server";
 import { MessageFormData, MessageFormResponse } from "@minecraft/server-ui";
-import { translator, UniversalTranslator } from "../../Translate";
+import { createTextResolver } from "../../textResolver";
+import type { UniversalTranslator } from "../../Translate/interface";
 import { SAPIProForm, SAPIProFormContext } from "../form";
 import { contextArgs } from "../interface";
 import { SimpleMessageFormData } from "./commonFormInterface";
@@ -14,7 +15,7 @@ export class SimpleMessageForm<U extends contextArgs> implements SAPIProForm<Mes
 
     async builder(player: Player, args: U): Promise<MessageFormData> {
         const form = new MessageFormData();
-        const t = translator.createUniversal(player);
+        const t = createTextResolver(player);
 
         this.buildHeader(form, t);
         this.buildButtons(form, t);

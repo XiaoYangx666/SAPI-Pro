@@ -35,6 +35,7 @@
         "./Deferred": "./dist/Deferred/index.js",
         "./Form": "./dist/Form/main.js",
         "./Translate": "./dist/Translate/index.js",
+        "./Translate/UI": "./dist/Translate/uiEntry.js",
         "./Event": "./dist/Event.entry.stable.js",
         "./func": "./dist/func.js",
         "./constants": "./dist/constants.js",

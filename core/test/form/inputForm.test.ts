@@ -35,22 +35,8 @@ vi.mock("@minecraft/server", () => ({
     system: { run: vi.fn(), runTimeout: vi.fn() },
 }));
 
-// ─── Mock Translate：defineLangTree 保留树形，translator 模拟按 zh_CN 翻译 ─
-vi.mock("../../src/Translate", () => ({
-    defineLangTree: (tree: Record<string, unknown>) => tree,
-    translator: {
-        createPureFor: vi.fn(() => (text: any, params?: Record<string, unknown>) => {
-            if (typeof text === "string") return text;
-            const zh = text?.zh_CN ?? "translated";
-            // 模拟 {index} 之类占位符替换，便于断言提示文本
-            return params ? zh.replace(/\{(\w+)\}/g, (_: string, k: string) => String(params[k])) : zh;
-        }),
-        createUniversal: vi.fn(() => (text: any) => {
-            if (typeof text === "string") return text;
-            return text?.zh_CN ?? "translated";
-        }),
-    },
-}));
+// ─── 注意：这里不 mock Translate ─────────────────────
+// InputForm 只依赖 textResolver；未加载 translator 时应退化为 zh_CN，本文件顺带验证 Form 与翻译解耦
 
 // ─── Imports (after mocks) ───────────────────────────
 import { InputForm } from "../../src/Form/commonForm/InputForm";

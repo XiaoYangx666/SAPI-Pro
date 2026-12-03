@@ -1,4 +1,4 @@
-import { LangText } from "../../Translate";
+import type { LangText } from "../../Translate/interface";
 import { FieldValidator } from "./InputFormFields";
 
 /** 验证是否为整数 */

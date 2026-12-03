@@ -9,7 +9,7 @@ import {
     system,
 } from "@minecraft/server";
 import { LibConfig } from "../Config";
-import { exchangedb } from "../DataBase/DataBase";
+import { exchangedb } from "../DataBase/instances";
 import { chatOpe, ChatSendBeforeEventLike } from "../Event";
 import { LibErrorMes, LibMessage } from "../func";
 import { Command } from "./commandClass";

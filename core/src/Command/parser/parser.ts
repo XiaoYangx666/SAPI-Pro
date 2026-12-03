@@ -1,4 +1,4 @@
-import { isRawMessage } from "@/Translate/translator";
+import { isRawMessage } from "@/Translate/interface";
 import { Player, RawMessage, system } from "@minecraft/server";
 import { LibConfig } from "../../Config";
 import { chatOpe } from "../../Event";

@@ -5,7 +5,7 @@ import {
     system,
     world,
 } from "@minecraft/server";
-import { LibErrorMes } from "./func";
+import { LibLogger } from "./utils/logger";
 import { RandomUtils } from "./utils/main";
 
 // 聊天相关类型与 chatBusClass（含 chatOpe / chatFunc / chatEvents / ChatSendBeforeEventLike）。
@@ -90,7 +90,7 @@ export class intervalBusClass {
             try {
                 callback(lastsec, now);
             } catch (e) {
-                LibErrorMes("secIntervalError(" + e + ")at" + callback.toString().slice(40), e);
+                LibLogger.error("secIntervalError(" + e + ")at" + callback.toString().slice(40), e);
             }
         }
     }
@@ -99,7 +99,7 @@ export class intervalBusClass {
             try {
                 callback();
             } catch (e) {
-                LibErrorMes("MinintervalError(" + e + ")at" + callback.toString().slice(40), e);
+                LibLogger.error("MinintervalError(" + e + ")at" + callback.toString().slice(40), e);
             }
         }
     }
@@ -143,17 +143,26 @@ export class itemBase {
     }
 }
 
-/**ScriptEvent订阅 */
+/**
+ * ScriptEvent订阅
+ *
+ * 按需建立：首个 `bind` 到来时才订阅 `scriptEventReceive`。
+ * 不调用 `initSAPIPro`、也不注册任何 scriptEvent 的包不会建立该监听。
+ */
 export class ScriptEventBusClass {
     record = new Map();
-    constructor() {
+    private bound = false;
+    private ensureBound() {
+        if (this.bound) return;
+        this.bound = true;
         system.afterEvents.scriptEventReceive.subscribe((t) => {
             this.publish(t);
         });
     }
     /**注册scriptEvent */
     bind(id: string, func: (t: ScriptEventCommandMessageAfterEvent) => void) {
-        ScriptEventBus.record.set(id, func);
+        this.record.set(id, func);
+        this.ensureBound();
     }
     private publish(t: ScriptEventCommandMessageAfterEvent) {
         const func = ScriptEventBus.record.get(t.id);

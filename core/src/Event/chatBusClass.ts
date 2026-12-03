@@ -24,22 +24,31 @@ export interface chatEvents {
 export class chatBusClass {
     private eventList: chatEvents[];
     private send: (t: ChatSendBeforeEventLike) => boolean;
+    /**是否已订阅原版 chatSend（首个订阅者到来时才订阅） */
+    private bound = false;
     constructor() {
         this.eventList = [];
         this.send = (t) => {
             return false;
         };
-        // 仅 beta 版 @minecraft/server 提供 beforeEvents.chatSend（stable 类型里不存在该属性，故断言）。
-        // 整段包在 __BETA__ 里，stable 构建时 if(false) 分支整体死代码消除，产物里不含任何 chatSend 引用；
-        // 类定义本身保留（chatBusClass / ChatSendBeforeEventLike 等是两渠道共享 API）
-        if (__BETA__) {
-            const beforeEvents = world.beforeEvents as unknown as {
-                chatSend: { subscribe(cb: (t: ChatSendBeforeEventLike) => void): void };
-            };
-            beforeEvents.chatSend.subscribe((t) => {
-                t.cancel = this.publish(t);
-            });
-        }
+    }
+    /**
+     * 首个订阅者到来时订阅原版 chatSend。
+     *
+     * 仅 beta 版 @minecraft/server 提供 beforeEvents.chatSend（stable 类型里不存在该属性，故断言）。
+     * 整段包在 __BETA__ 里，stable 构建时 if(false) 分支整体死代码消除，产物里不含任何 chatSend 引用；
+     * 类定义本身保留（chatBusClass / ChatSendBeforeEventLike 等是两渠道共享 API）。
+     * 不订阅聊天、也不启用命令系统的包不会建立 chatSend 监听。
+     */
+    private ensureBound() {
+        if (!__BETA__ || this.bound) return;
+        this.bound = true;
+        const beforeEvents = world.beforeEvents as unknown as {
+            chatSend: { subscribe(cb: (t: ChatSendBeforeEventLike) => void): void };
+        };
+        beforeEvents.chatSend.subscribe((t) => {
+            t.cancel = this.publish(t);
+        });
     }
     /**
      * 订阅聊天事件
@@ -49,6 +58,7 @@ export class chatBusClass {
     subscribe(callback: chatFunc, priority: number = 0) {
         this.eventList.push({ callback: callback, priority: priority });
         this.eventList.sort((a, b) => b.priority - a.priority);
+        this.ensureBound();
     }
     /**
      * 发布聊天事件
