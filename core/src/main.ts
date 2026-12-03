@@ -5,6 +5,7 @@ import { setLoggerNamespace } from "./utils/logger";
 import { gameDeferredRegistry } from "./Deferred";
 import { bindFormBridge } from "./Form/formBridge";
 import { ensureCommandSystem } from "./Command/main";
+import { installLangTextResolver } from "./Translate/translator";
 export * from "./Command/main";
 export * from "./DataBase/index";
 export * as Event from "./Event";
@@ -34,6 +35,8 @@ export function initSAPIPro(packInfo: PackInfo) {
     // 命令系统必须尽早创建（原生命令要在 startup 事件前订阅）
     ensureCommandSystem();
     bindFormBridge();
+    // 显式接线，避免根入口只取 init/表单时 translator 被 tree-shaking 裁掉
+    installLangTextResolver();
     if (initialized) return;
     initialized = true;
     world.afterEvents.worldLoad.subscribe(() => {

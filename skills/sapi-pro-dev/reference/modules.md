@@ -29,7 +29,7 @@ initForm(packInfo);
 不调用 init 时库只提供类/工具，不会注册原生命令、不订阅聊天、不参与多包通信。
 只用到单个模块时可走子路径：`sapi-pro/DataBase`、`sapi-pro/Form`、`sapi-pro/Event`、`sapi-pro/Translate`、`sapi-pro/Command`。
 
-`Translate` 只含 i18n 核心（不依赖表单/命令）；语言设置表单与 `.lang` 命令在 `sapi-pro/Translate/UI`。
+`Translate` 只含 i18n 核心（不依赖表单/命令）；语言设置表单与 `.lang` 命令在 `sapi-pro/Translate/UI`（0.4.5 起，旧的 `sapi-pro/Translate` 子路径不再导出这两个）。
 `sapi-pro/Form` 单独引入不依赖翻译引擎；未加载 Translate 时 LangText 退化为 zh_CN。
 
 # 模块介绍

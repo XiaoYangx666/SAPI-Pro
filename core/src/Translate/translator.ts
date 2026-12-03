@@ -214,7 +214,15 @@ class TranslationManager {
 /**翻译器 */
 export const translator = new TranslationManager();
 
-// 把真正的翻译能力接入 Form 等模块；只引入 Form 的包不会加载本模块，会走 textResolver 的降级实现
-setLangTextResolver((player, input, params) =>
-    translator.createUniversal(player)(input, params)
-);
+/**
+ * 把 translator 接入 Form 等模块的文本解析。
+ *
+ * 保留在模块加载时自动执行（直接使用 `sapi-pro/Translate` 的用法不需要额外调用）；
+ * `initSAPIPro` 也会显式调用一次，确保全量初始化即使不引用 `translator` 也不会
+ * 因 `sideEffects: false` 被 tree-shaking 裁掉接线。
+ */
+export function installLangTextResolver() {
+    setLangTextResolver((player, input, params) => translator.createUniversal(player)(input, params));
+}
+
+installLangTextResolver();

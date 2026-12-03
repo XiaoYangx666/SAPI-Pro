@@ -292,6 +292,8 @@ The built-in language settings form and `.lang` command are optional adapters at
 import { LangSettingForm, langCmd } from "sapi-pro/Translate/UI";
 ```
 
+> **Migration note (0.4.5)**: `sapi-pro/Translate` now exports the i18n core only. If you imported `LangSettingForm` / `langCmd` from that subpath, switch to `sapi-pro/Translate/UI` or the root entry; root imports keep working.
+
 The form system does not depend on the translation engine either: `sapi-pro/Form` can be imported on its own. Without the translation module, `LangText` falls back to `zh_CN` (or the first available language); importing `sapi-pro/Translate` (or the root entry) enables per-player translation.
 
 ---

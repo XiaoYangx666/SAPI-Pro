@@ -294,6 +294,8 @@ import { defineLangTree, translator } from "sapi-pro/Translate";
 import { LangSettingForm, langCmd } from "sapi-pro/Translate/UI";
 ```
 
+> **0.4.5 迁移提示**：`sapi-pro/Translate` 现在只导出核心 i18n。以前从该子路径导入 `LangSettingForm` / `langCmd` 的代码，请改从 `sapi-pro/Translate/UI` 或根入口 `sapi-pro` 导入；根入口的旧用法不受影响。
+
 表单系统也不依赖翻译引擎：`sapi-pro/Form` 可以单独引入，里面的 `LangText` 在未加载翻译模块时会退化取 `zh_CN`（或第一个可用语言）。只有同时引入 `sapi-pro/Translate`（或根入口）才会按玩家语言翻译。
 
 ---
