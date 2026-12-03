@@ -165,7 +165,7 @@ export class ScriptEventBusClass {
         this.ensureBound();
     }
     private publish(t: ScriptEventCommandMessageAfterEvent) {
-        const func = ScriptEventBus.record.get(t.id);
+        const func = this.record.get(t.id);
         if (func) func(t);
     }
 }

@@ -115,6 +115,24 @@ describe("Event 总线惰性订阅", () => {
         expect(mocks.scriptEventSubscribe).toHaveBeenCalledTimes(1);
     });
 
+    it("ScriptEventBus 实例各自投递自己注册的回调", () => {
+        const busA = new ScriptEventBusClass();
+        const busB = new ScriptEventBusClass();
+        const cbA = vi.fn();
+        const cbB = vi.fn();
+
+        busA.bind("dup:event", cbA);
+        busB.bind("dup:event", cbB);
+
+        (busA as any).publish({ id: "dup:event" });
+        expect(cbA).toHaveBeenCalledTimes(1);
+        expect(cbB).not.toHaveBeenCalled();
+
+        (busB as any).publish({ id: "dup:event" });
+        expect(cbB).toHaveBeenCalledTimes(1);
+        expect(cbA).toHaveBeenCalledTimes(1);
+    });
+
     it("worldLoad 之前订阅只登记，加载完成后才启动定时器", () => {
         const bus = new intervalBusClass();
         bus.subscribemin(vi.fn());
