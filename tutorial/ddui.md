@@ -167,7 +167,7 @@ ui.onChange(search, async (keyword) => {
 
 ## 原生 API 限制
 
-以下结论均对照 `@minecraft/server-ui` 的类型定义（stable 2.3.0 / beta 2.4.0-beta）确认：
+以下结论均对照 `@minecraft/server-ui` 的类型定义（stable 2.4.0 / beta 2.5.0-beta）确认：
 
 - `CustomForm` 构造时需要 `Player` 与标题；`show()` 不接收 `player`，返回 `DataDrivenScreenClosedReason`（`ClientClosed` / `ServerClosed` / `UserBusy`）。失败时抛 `FormVisibilityError`（`reason` 为 `AlreadyShowing` / `NotShowing`）或 `InvalidEntityError`。
 - `Observable.setData()` 只有在值真正变化时才通知订阅者；`subscribe()` 返回的是回调本身，用 `unsubscribe(回调)` 退订，没有 `dispose`。

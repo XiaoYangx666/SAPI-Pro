@@ -27,7 +27,7 @@ initForm(packInfo);
 ```
 
 不调用 init 时库只提供类/工具，不会注册原生命令、不订阅聊天、不参与多包通信。
-只用到单个模块时可走子路径：`sapi-pro/DataBase`、`sapi-pro/Form`、`sapi-pro/Event`、`sapi-pro/Translate`、`sapi-pro/Command`。
+只用到单个模块时可走子路径：`sapi-pro/DataBase`、`sapi-pro/Form`、`sapi-pro/Event`、`sapi-pro/Translate`、`sapi-pro/Command`、`sapi-pro/Net`。
 
 需要原生命令、但不需要多包通信与翻译时，用 `initForm(packInfo)` 设置包信息，再从 `sapi-pro/Command` 引入 `pcommand` 注册命令即可（stable 下不会带入 `exchangedb`、`ScriptCom`、`sysinfo`、`translator`）。
 
@@ -87,6 +87,8 @@ SAPI-Pro 提供了几个类：
 表单系统支持使用`formManager.openExternal`打开由其它行为包注册的具名表单。
 
 可使用 scoreboard 存储在多包中便捷的共享数据。
+
+需要可靠、可分片、带 ack 的消息通道时，用 `sapi-pro/Net` 的 `initPackNet()`（详见 packcom.md）。它是按需子路径，根入口不导出，不引入就不会进产物。世界动态属性按行为包隔离，不能当跨包数据面。
 
 参考: [多包通信](./packcom.md)
 

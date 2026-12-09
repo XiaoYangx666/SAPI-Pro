@@ -23,7 +23,7 @@
 
 ```json
 {
-    "@minecraft/server": "2.12.0-beta.1.26.66-stable"
+    "@minecraft/server": "2.13.0-beta.1.26.70-stable"
 }
 ```
 

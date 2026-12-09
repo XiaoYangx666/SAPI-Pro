@@ -65,9 +65,20 @@ jobs:
 
             - name: Publish to npm (beta -> latest)
               run: |
-                  npm publish ./variants/beta --tag latest
                   BETA_VERSION=$(node -p "require('./variants/beta/package.json').version")
-                  npm dist-tag add "sapi-pro@$BETA_VERSION" beta
+                  # 已手动发布过的版本保持幂等：补 tag / 重跑 workflow 时不再重复 publish。
+                  if npm view "sapi-pro@$BETA_VERSION" version >/dev/null 2>&1; then
+                      echo "sapi-pro@$BETA_VERSION already published, skipping publish and dist-tag update"
+                  else
+                      npm publish ./variants/beta --tag latest
+                      npm dist-tag add "sapi-pro@$BETA_VERSION" beta
+                  fi
 
             - name: Publish to npm (stable -> stable tag)
-              run: npm publish ./variants/stable --tag stable
+              run: |
+                  STABLE_VERSION=$(node -p "require('./variants/stable/package.json').version")
+                  if npm view "sapi-pro@$STABLE_VERSION" version >/dev/null 2>&1; then
+                      echo "sapi-pro@$STABLE_VERSION already published, skipping publish"
+                  else
+                      npm publish ./variants/stable --tag stable
+                  fi

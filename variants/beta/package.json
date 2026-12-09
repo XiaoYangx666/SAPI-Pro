@@ -15,14 +15,14 @@
         "url": "https://github.com/XiaoYangx666/SAPI-Pro.git"
     },
     "peerDependencies": {
-        "@minecraft/server": "^2.12.0-beta.1.26.66-stable",
-        "@minecraft/server-ui": "^2.4.0-beta.1.26.66-stable",
+        "@minecraft/server": "^2.13.0-beta.1.26.70-stable",
+        "@minecraft/server-ui": "^2.5.0-beta.1.26.70-stable",
         "@minecraft/vanilla-data": ">=1.26.0"
     },
     "devDependencies": {
         "@minecraft/common": "1.2.0",
-        "@minecraft/server": "2.12.0-beta.1.26.66-stable",
-        "@minecraft/server-ui": "2.4.0-beta.1.26.66-stable"
+        "@minecraft/server": "2.13.0-beta.1.26.70-stable",
+        "@minecraft/server-ui": "2.5.0-beta.1.26.70-stable"
     },
     "publishConfig": {
         "tag": "latest"
@@ -41,7 +41,8 @@
         "./constants": "./dist/constants.js",
         "./utils": "./dist/utils/main.js",
         "./Command": "./dist/Command/main.js",
-        "./DataBase": "./dist/DataBase/index.js"
+        "./DataBase": "./dist/DataBase/index.js",
+        "./Net": "./dist/Net/index.js"
     },
     "keywords": [
         "minecraft",

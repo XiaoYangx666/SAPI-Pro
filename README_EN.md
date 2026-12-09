@@ -259,6 +259,40 @@ Host election exists only for **beta-channel simulated chat commands**. Chat inp
 - Cross-pack forms via `formManager.openExternal` use `scriptEvent` and work on both channels regardless of election.
 - `exchangedb` is still exported as a public ScoreBoardJSONDataBase instance, but the library only uses it internally for beta command sync.
 
+#### Reliable Cross-pack Messaging (PackNet)
+
+`scriptEvent` is best-effort only: messages have a length limit, there is no sender identity, and there is no ack. `PackNet` adds a network-like protocol on top:
+
+- **Fragmentation**: `JSON -> UTF-8 -> base64`, split at 1800 characters to stay clear of selector substitution and the byte limit;
+- **Compact frames**: a custom text frame `D|from|to|sid|seq|idx|cnt|hash|chash|data` instead of JSON, with short handles (12 hex) and base36 numbers; about 60 characters of fixed overhead per frame;
+- **Separator safety**: the payload is base64, so `|` and `,` never appear inside it; handles, sessions and hashes are hex, sequence numbers are base36, and nack lists only contain base36;
+- **Validation**: CRC32 per chunk plus a CRC32 over the whole message;
+- **Reliable delivery**: ack / nack (missing-chunk bitmap) / timeout retransmission / deduplication, with at-least-once semantics;
+- **Sessions**: hello heartbeat plus an online pack table, independent of load order;
+- **Multiplexing**: topic subscriptions plus request/reply.
+
+It does not use world dynamic properties: dynamic properties are isolated per behavior-pack header UUID and cannot be shared across packs.
+
+`Net` is an **opt-in subpath**: the root entry does not export it, so packs that never `import "sapi-pro/Net"` do not include it in their bundle. Importing the module has no side effects (no subscriptions, timers or messages); only calling `initPackNet()` activates it.
+
+```ts
+import { initPackNet } from "sapi-pro/Net";
+
+const net = initPackNet(); // uses the uuid / name / version registered by initSAPIPro
+
+net.on("music/manifest", (data, ctx) => {
+    // handle the extension manifest; ctx.reply answers request/reply
+});
+
+const result = await net.send(peerId, "music/manifest", manifest); // waits for ack
+net.broadcast("music/hello", { role: "extension" });                // best-effort
+const answer = await net.request(peerId, "music/query", { album: "jay:jay-2000" });
+```
+
+`initPackNet` is an explicit switch: without it you only get the class, with no scriptEvent subscription and no timers. Channel, chunk size, retry count and other options can be overridden. Broadcast is best-effort; use `send` / `request` when delivery must be confirmed. The uuid must be stable across restarts: register the pack via `initSAPIPro` / `initForm` first, or pass `id` to `initPackNet` explicitly; otherwise the default random uuid is used.
+
+Any installed pack can send messages, and `from` is a self-reported uuid - the protocol does not sign anything. Treat messages as untrusted input and validate their schema in your business layer.
+
 ---
 
 ### Multi-language Support

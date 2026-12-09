@@ -259,6 +259,40 @@ world.sendMessage(info.author);
 - 跨包表单 `formManager.openExternal` 走 `scriptEvent`，与选举无关，两个渠道都可用。
 - `exchangedb` 仍作为公开的 ScoreBoardJSONDataBase 实例导出，但库内部只在 beta 的命令同步里使用。
 
+#### 跨包可靠通信（PackNet）
+
+`scriptEvent` 本身只有“尽力送达”：单条消息有长度上限、没有发送者身份、没有 ack。`PackNet` 在它上面补了一层类似网络的协议：
+
+- **分片**：`JSON -> UTF-8 -> base64`，按 1800 字符切片，避开 `@` 选择器替换和字节上限；
+- **紧凑帧**：不是 JSON，而是 `D|from|to|sid|seq|idx|cnt|hash|chash|data` 这样的自定义文本帧；短句柄（12 hex）+ base36 数字，单帧固定开销约 60 字符；
+- **分隔符安全**：载荷是 base64，`|` 和 `,` 不会出现在载荷里；句柄/会话/哈希是 hex，序号是 base36，nack 的逗号列表也只放 base36；
+- **校验**：每个分片 CRC32，整条消息再校验一次；
+- **可靠**：ack / nack（缺失分片位图）/ 超时重传 / 去重，语义是 at-least-once；
+- **会话**：hello 心跳 + 在线包表，与加载顺序无关；
+- **多路复用**：topic 订阅 + request/reply。
+
+它不依赖世界动态属性——动态属性按行为包 header UUID 隔离，不能跨包共享。
+
+`Net` 是**按需子路径**：根入口不导出它，所以没有 `import "sapi-pro/Net"` 的包不会把这段代码打进产物；模块导入阶段也没有任何订阅、定时器或消息发送，只有调用 `initPackNet()` 才会启用。
+
+```ts
+import { initPackNet } from "sapi-pro/Net";
+
+const net = initPackNet(); // 使用 initSAPIPro 注册的 uuid / 名称 / 版本
+
+net.on("music/manifest", (data, ctx) => {
+    // 处理扩展包清单；ctx.reply 可用于 request/reply
+});
+
+const result = await net.send(peerId, "music/manifest", manifest); // 等 ack
+net.broadcast("music/hello", { role: "extension" });                // 不等待 ack
+const answer = await net.request(peerId, "music/query", { album: "jay:jay-2000" });
+```
+
+`initPackNet` 是显式开关：不调用时只提供类，不订阅 scriptevent、不建立定时器。channel、分片大小、重传次数等都可以通过选项覆盖。广播是 best-effort；需要确认送达时用 `send` / `request`。
+
+任何已安装的包都能发消息，`from` 是对方自报的 uuid，协议不做签名。业务层应把消息当作不可信输入做 schema 校验。
+
 ---
 
 ### 多语言

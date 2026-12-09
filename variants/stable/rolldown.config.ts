@@ -11,7 +11,7 @@ const CORE = path.join(ROOT, "core/src");
 const CORE_REL = path.relative(process.cwd(), CORE);
 const { libVersionString, libVersionNum } = getLibVersion(path.join(VARIANT, "package.json"));
 
-// 与 package.json exports 的 11 个子路径根文件一一对应（显式入口防止 barrel 提升折叠）。
+// 与 package.json exports 的 12 个子路径根文件一一对应（显式入口防止 barrel 提升折叠）。
 // `.` 与 `./Event` 指向本渠道入口（entry.stable.ts / Event.entry.stable.ts），其余指向共享模块
 const entryPoints = [
     "entry.stable.ts",
@@ -25,6 +25,7 @@ const entryPoints = [
     "utils/main.ts",
     "Command/main.ts",
     "DataBase/index.ts",
+    "Net/index.ts",
 ].map((f) => path.join(CORE, f));
 
 export default defineConfig({
