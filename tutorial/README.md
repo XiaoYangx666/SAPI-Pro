@@ -16,6 +16,8 @@
 
 - [多包通信](packcom.md)
 
+- [模块与按需引入](modules.md)
+
 - [实用函数](func.md)
 
 - [工具类](utils.md)
